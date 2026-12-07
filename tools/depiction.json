@@ -46,6 +46,15 @@
       "views": [
         {
           "class": "DepictionSubheaderView",
+          "title": "1.1.1",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "- Messages: messages sent from the share sheet (or another app's message sheet) count down too. Closing the sheet during the countdown cancels the message."
+        },
+        {
+          "class": "DepictionSubheaderView",
           "title": "1.1.0",
           "useBoldText": true
         },

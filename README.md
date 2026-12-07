@@ -9,6 +9,7 @@ Mull gives you a moment to change your mind. Tap Send in Messages and the button
 - **Countdown on Send**: the button turns into a countdown in a color of your choice, with a ring that drains and a haptic each second. Tap it to cancel; the message stays in the field.
 - **Keeps going in the background**: leave the app and the message still goes out when the countdown ends.
 - **Replies from notifications**: pressing on a message notification to reply counts down the same way. Closing the notification during the countdown sends the reply right away.
+- **Share sheet**: messages sent from the share sheet, or from another app's message sheet, count down too. Closing the sheet during the countdown cancels the message.
 - **Delays**: one for regular messages, one for the first message in a conversation, one for messages with attachments. Adding an attachment during the countdown lengthens it to the attachment delay, counted from the tap.
 - **Short messages**: messages shorter than a set number of characters send right away.
 - **Skip a conversation**: swipe a conversation to the left in Messages to turn its countdown off or on. A bolt beside its date marks it. Reset Skipped Conversations in settings clears them all.
@@ -54,7 +55,7 @@ With [RemoteCompanion](https://github.com/saihgupr/remotecompanion) 4.5 or later
 | iOS 18.6 (simulator) | yes | not testable |
 | iOS 26.3 (simulator) | yes | not testable |
 
-The CarPlay countdown was tested with Apple's CarPlay Simulator and an iPhone on iOS 17.0, including calls started with Siri; it hasn't been tried in a car yet, nor on iOS 14 (the simulator can't connect to it). Replying from a notification was tested on iOS 17.0.
+The CarPlay countdown was tested with Apple's CarPlay Simulator and an iPhone on iOS 17.0, including calls started with Siri; it hasn't been tried in a car yet, nor on iOS 14 (the simulator can't connect to it). Replying from a notification and sending from the share sheet were tested on iOS 17.0.
 
 The roothide package builds but has not been run on a device. The names of the private methods the call code uses were checked on iOS 16.4, 18.0 and 18.6 and match iOS 17; whether calls behave identically there has not been seen.
 
@@ -101,7 +102,7 @@ Released through the [GoldenAppleGuy repo](https://goldenappleguy.github.io/repo
 
 ## How it works
 
-**Messages.** The hook is on `-[CKChatController messageEntryViewSendButtonHit:]` (and the new-message and notification-reply controllers that override it). The first tap starts the countdown and returns without sending; when it ends, the original method runs. The countdown circle is drawn on the Send button, which is `sendButton` on iOS 14 to 17, `arrowButton` on iOS 18 and `glassSendButton` on iOS 26.
+**Messages.** The hook is on `-[CKChatController messageEntryViewSendButtonHit:]` (and the new-message and notification-reply controllers that override it). Notification replies and the share sheet's message sheet run in their own processes (`MessagesNotificationExtension` and `MessagesViewService`), which the tweak also loads into. The first tap starts the countdown and returns without sending; when it ends, the original method runs. The countdown circle is drawn on the Send button, which is `sendButton` on iOS 14 to 17, `arrowButton` on iOS 18 and `glassSendButton` on iOS 26.
 
 **Calls.** `callservicesd` sees every call request before a call exists. The tweak holds the request in `-[CSDCallStateController dialWithRequest:displayContext:]` (and the FaceTime join step) while SpringBoard shows the countdown; the answer comes back through system notifications whose state carries the request. When the daemon hook is active, the per-app hooks (Phone, Contacts, FaceTime, in-call app) stand down, except for holding the app's request to open its call screen so nothing of it shows during the countdown.
 

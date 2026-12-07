@@ -213,6 +213,14 @@ static NSString *SCConversationID(id conversation) {
     return nil;
 }
 
+// Messages written from the share sheet (or another app's compose sheet) run in Messages' view service
+static BOOL SCIsComposeService(void) {
+    static BOOL service;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ service = [NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.mobilesms.compose"]; });
+    return service;
+}
+
 // Where the skipped conversations are kept: Messages' own preferences, which the notification view (a separate
 // process, allowed to use them) shares
 static NSUserDefaults *SCDefaults(void) {
@@ -602,6 +610,16 @@ static UISwipeActionsConfiguration *SCAddAction(UISwipeActionsConfiguration *ori
 %hook CKComposeChatController
 - (void)messageEntryViewSendButtonHit:(CKMessageEntryView *)entryView {
     if (SCHandleSend(self, entryView)) return;
+    %orig;
+}
+
+// Messages from the share sheet are written in a sheet of their own: closing it means the message is
+// dropped, so a countdown running then is cancelled rather than sent
+- (void)viewWillDisappear:(BOOL)animated {
+    if (gTimer && gController == self && SCIsComposeService()) {
+        SCPostState(SC_EVENT_MESSAGE, 2);
+        SCStop();
+    }
     %orig;
 }
 %end
@@ -1912,7 +1930,9 @@ static void SCStartRemoteCompanionMessages(void) {
     NSString *bundle = NSBundle.mainBundle.bundleIdentifier;
     BOOL messagesApp = [bundle isEqualToString:@"com.apple.MobileSMS"];
     // Replying from a notification (pressing on it) happens in Messages' notification view, a process of its own
-    BOOL messages = messagesApp || [bundle isEqualToString:@"com.apple.MobileSMS.MessagesNotificationExtension"];
+    // and the share sheet's (and other apps') message sheet in Messages' view service
+    BOOL messages = messagesApp || [bundle isEqualToString:@"com.apple.MobileSMS.MessagesNotificationExtension"]
+        || [bundle isEqualToString:@"com.apple.mobilesms.compose"];
     if (messages) {
         SCStartRemoteCompanionMessages();
         // A countdown cut off when Messages last quit can't still be running (the notification view starts
